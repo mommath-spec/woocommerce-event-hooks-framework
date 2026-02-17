@@ -1,46 +1,75 @@
 # WooCommerce Event Hooks Framework
 
-Event-driven hooks and handlers framework for WooCommerce orders.  
-Provides a clean way to react to events like *order placed*, *order paid* or *high value order* with pluggable handlers (email, webhooks, custom logic).
+Mini event-driven framework plugin for WooCommerce. It adds a clean event + handler layer on top of native Woo hooks so you can build automations and audit flows without tightly coupling business logic.
 
 ## Features
 
-- Event classes for common WooCommerce order events (placed, paid, high value).
-- Central EventDispatcher to route events to multiple handlers.
+- Event abstraction over WooCommerce order lifecycle hooks.
+- Built-in events:
+  - `OrderPlacedEvent` (`woocommerce_thankyou`)
+  - `OrderPaidEvent` (`woocommerce_order_status_completed`)
+  - `HighValueOrderEvent` (when order total reaches threshold)
 - Built-in handlers:
-  - EmailHandler (notify admin or staff).
-  - WebhookHandler (forward events to external services).
-- Simple admin settings to configure thresholds and endpoints.
-- Extensible: register your own events and handlers.
+  - `EmailHandler` (notify admin)
+  - `WebhookHandler` (POST JSON for integrations)
+- Settings page under WooCommerce -> Events & Automation.
+- Extensible architecture via interfaces and dispatcher.
 
-## Example use cases
+## Repository structure
 
-- Notify sales team when an order above a certain value is created.
-- Send webhooks to a Laravel backend or CRM when orders are completed.
-- Trigger custom automations on specific product/category purchases.
+- `woocommerce-event-hooks-framework.php` - plugin bootstrap.
+- `includes/class-wehf-plugin.php` - main hook wiring.
+- `includes/Interfaces/*` - `EventInterface`, `HandlerInterface`.
+- `includes/Events/*` - core event classes.
+- `includes/Handlers/*` - email + webhook handlers.
+- `includes/Services/*` - dispatcher + conditions.
+- `admin/*` - settings and view.
+- `tests/*` - dispatcher/condition logic tests.
 
-## Planned structure
+## Installation
 
-- `woocommerce-event-hooks-framework.php` – main plugin file.
-- `includes/Plugin.php` – bootstrap and hook registration.
-- `includes/Events/OrderPlacedEvent.php`
-- `includes/Events/OrderPaidEvent.php`
-- `includes/Events/HighValueOrderEvent.php`
-- `includes/Handlers/EmailHandler.php`
-- `includes/Handlers/WebhookHandler.php`
-- `includes/Services/EventDispatcher.php`
-- `includes/Interfaces/EventInterface.php`
-- `includes/Interfaces/HandlerInterface.php`
-- `admin/class-wehf-admin-settings.php`
-- `admin/views/settings-page.php`
+1. Copy folder into `wp-content/plugins/woocommerce-event-hooks-framework`.
+2. Run `composer install` (optional but recommended for tooling).
+3. Activate plugin in WordPress admin.
+4. Configure in WooCommerce -> Events & Automation.
 
-## Roadmap
+## Configuration
 
-- [ ] Implement core events (placed, paid, high value).
-- [ ] Implement EmailHandler with configurable templates.
-- [ ] Implement WebhookHandler with secret and retry.
-- [ ] Add basic admin settings page.
-- [ ] Add unit tests for EventDispatcher and conditions.
+Main options:
+
+- High value threshold
+- Webhook URL + secret
+- Notify admin on high value order (email)
+- Send webhook on every completed order
+
+## Extending with custom handler
+
+```php
+use WEHF\Interfaces\EventInterface;
+use WEHF\Interfaces\HandlerInterface;
+
+class SlackHandler implements HandlerInterface {
+    public function handle( EventInterface $event ) : void {
+        // Send to Slack API or internal notification bus.
+    }
+}
+```
+
+Then register with dispatcher for a selected event class.
+
+## Use cases
+
+- Send high-value order alerts to account managers.
+- Push completed orders to external CRM/BI/Laravel API via webhook.
+- Build audit trails and compliance automations.
+
+## Development
+
+```bash
+composer install
+composer lint
+composer test
+```
 
 ## License
 
